@@ -1,31 +1,32 @@
 import { Router, type RequestHandler } from "express";
 import { authenticateUser } from "../../middlewares/auth/authenticateMiddleware.js";
 import { authorizeRole } from "../../middlewares/auth/authorizeMiddleware.js";
-import { fetchData } from "../../controllers/controllers.js";
+import { asyncHandler } from "../../utils/handler/asyncHandler.js";
+import {
+  fetchData,
+  getManagerOpeningProfiles,
+  listManagerOpenings,
+  previewManagerProfile,
+  rejectProfile,
+  shortlistProfile,
+} from "../../controllers/hiring/hiringProfileController.js";
 
 const router = Router();
 
-/**
- * =============================================================================
- * HIRING MANAGER ROUTES - VACANCY MANAGEMENT
- * =============================================================================
- */
-
-/**
- * GET /api/v1/hiring-manager
- * @requires HIRING_MANAGER role
- */
-router.get(
-  "/",
+const managerGuard = [
   authenticateUser as RequestHandler,
   authorizeRole("HIRING_MANAGER") as RequestHandler,
-  (async (req, res, next) => {
-    try {
-      await fetchData(req as any, res);
-    } catch (error) {
-      next(error);
-    }
-  }) as RequestHandler
+];
+
+router.get("/", ...managerGuard, asyncHandler(fetchData));
+router.get("/openings", ...managerGuard, asyncHandler(listManagerOpenings));
+router.get(
+  "/openings/:id/profiles",
+  ...managerGuard,
+  asyncHandler(getManagerOpeningProfiles)
 );
+router.post("/profiles/:id/shortlist", ...managerGuard, asyncHandler(shortlistProfile));
+router.post("/profiles/:id/reject", ...managerGuard, asyncHandler(rejectProfile));
+router.get("/profiles/:id/preview", ...managerGuard, asyncHandler(previewManagerProfile));
 
 export default router;
